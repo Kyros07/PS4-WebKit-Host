@@ -5,9 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>PS4 WebKit Host - Diagnostic v3</title>
+<title>PS4 WebKit Host - Diagnostic v4</title>
+
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   padding: 24px 16px;
@@ -15,9 +19,20 @@ body {
   color: #f8fafc;
   font-family: Arial, sans-serif;
 }
-main { max-width: 760px; margin: 25px auto; }
-h1 { color: #55c8ff; }
-.subtitle, footer { color: #94a3b8; }
+
+main {
+  max-width: 760px;
+  margin: 25px auto;
+}
+
+h1 {
+  color: #55c8ff;
+}
+
+.subtitle, footer {
+  color: #94a3b8;
+}
+
 .panel {
   background: #1e293b;
   border: 1px solid #334155;
@@ -25,6 +40,7 @@ h1 { color: #55c8ff; }
   padding: 16px;
   margin-top: 16px;
 }
+
 .item {
   padding: 11px;
   margin: 8px 0;
@@ -32,89 +48,168 @@ h1 { color: #55c8ff; }
   border-radius: 6px;
   overflow-wrap: anywhere;
 }
-.pass { color: #4ade80; }
-.fail { color: #f87171; }
-.info { color: #facc15; }
+
+.pass {
+  color: #4ade80;
+}
+
+.fail {
+  color: #f87171;
+}
+
+.info {
+  color: #facc15;
+}
+
 button {
+  display: inline-block;
   background: #087eae;
   color: white;
   border: 0;
   border-radius: 7px;
   padding: 12px 18px;
   font-size: 15px;
-  margin: 5px 0;
+  margin: 5px 3px 5px 0;
+  cursor: pointer;
 }
-footer { margin-top: 25px; font-size: 12px; }
+
+button:active {
+  background: #075985;
+}
+
+footer {
+  margin-top: 25px;
+  font-size: 12px;
+}
 </style>
 </head>
+
 <body>
 <main>
+
 <header>
-<h1>PS4 WebKit Host</h1>
-<p class="subtitle">Standalone Web Compatibility - Diagnostic v3</p>
+  <h1>PS4 WebKit Host</h1>
+  <p class="subtitle">
+    Standalone Web Compatibility - Diagnostic v4
+  </p>
 </header>
 
 <section class="panel">
-<h2>Host Status</h2>
-<p class="pass">PAGE LOADED</p>
-<p>Static GitHub Pages host berhasil dimuat.</p>
-<div class="item" id="https"></div>
-<div class="item" id="secure"></div>
+  <h2>Host Status</h2>
+  <p class="pass">PAGE LOADED</p>
+  <p>Static GitHub Pages host berhasil dimuat.</p>
+  <div class="item" id="https"></div>
+  <div class="item" id="secure"></div>
+  <div class="item" id="online"></div>
 </section>
 
 <section class="panel">
-<h2>Browser Information</h2>
-<div class="item" id="browser"></div>
-<div class="item" id="platform"></div>
-<div class="item" id="screen"></div>
+  <h2>Browser Information</h2>
+  <div class="item" id="browser"></div>
+  <div class="item" id="platform"></div>
+  <div class="item" id="screen"></div>
+  <div class="item" id="language"></div>
 </section>
 
 <section class="panel">
-<h2>Compatibility Results</h2>
-<div id="results">Tekan tombol untuk memulai pemeriksaan.</div>
-<button id="run">Jalankan Diagnostic v3</button>
-<button id="reload">Uji Persistensi Storage</button>
+  <h2>Compatibility Results</h2>
+
+  <div id="results">
+    Tekan tombol untuk memulai pemeriksaan.
+  </div>
+
+  <button id="run">Jalankan Diagnostic v4</button>
+  <button id="reload">Uji Persistensi Storage</button>
+  <button id="assetTest">Uji Pemuatan Aset</button>
+
+  <div class="item" id="assetResult">
+    Asset belum diuji.
+  </div>
+
+  <div class="item" id="storageResult">
+    Persistensi belum diuji.
+  </div>
 </section>
 
 <footer>
-PS4 WebKit Host - Diagnostic Only - v3
+  PS4 WebKit Host - Diagnostic Only - v4
 </footer>
+
 </main>
 
 <script>
 var results = document.getElementById("results");
 
-document.getElementById("browser").textContent =
-  "User Agent: " + navigator.userAgent;
+function show(id, text) {
+  document.getElementById(id).textContent = text;
+}
 
-document.getElementById("platform").textContent =
-  "Platform: " + navigator.platform;
+show("browser", "User Agent: " + navigator.userAgent);
 
-document.getElementById("screen").textContent =
-  "Screen: " + screen.width + " x " + screen.height;
+show("platform", "Platform: " + navigator.platform);
 
-document.getElementById("https").textContent =
-  "HTTPS: " + (location.protocol === "https:" ? "YES" : "NO");
+show(
+  "screen",
+  "Screen: " + screen.width + " x " + screen.height
+);
 
-document.getElementById("secure").textContent =
+show(
+  "language",
+  "Language: " + navigator.language
+);
+
+show(
+  "https",
+  "HTTPS: " +
+  (location.protocol === "https:" ? "YES" : "NO")
+);
+
+show(
+  "secure",
   "Secure Context: " +
   (window.isSecureContext === true ? "YES" :
-   window.isSecureContext === false ? "NO" : "UNKNOWN");
+   window.isSecureContext === false ? "NO" : "UNKNOWN")
+);
+
+show(
+  "online",
+  "Network Status: " +
+  (navigator.onLine ? "ONLINE" : "OFFLINE")
+);
 
 function addResult(name, value) {
   var row = document.createElement("div");
+
   row.className = "item " + (value ? "pass" : "fail");
+
   row.textContent = name + ": " +
     (value ? "SUPPORTED" : "UNAVAILABLE");
+
   results.appendChild(row);
 }
 
 function testStorage() {
   try {
-    localStorage.setItem("ps4_v3_test", "OK");
-    var value = localStorage.getItem("ps4_v3_test");
-    localStorage.removeItem("ps4_v3_test");
+    localStorage.setItem("ps4_v4_test", "OK");
+
+    var value = localStorage.getItem("ps4_v4_test");
+
+    localStorage.removeItem("ps4_v4_test");
+
     return value === "OK";
+  } catch(e) {
+    return false;
+  }
+}
+
+function testWebGL() {
+  try {
+    var canvas = document.createElement("canvas");
+
+    return !!(
+      canvas.getContext("webgl") ||
+      canvas.getContext("experimental-webgl")
+    );
   } catch(e) {
     return false;
   }
@@ -124,46 +219,97 @@ document.getElementById("run").onclick = function() {
   results.innerHTML = "";
 
   addResult("Promise", typeof Promise !== "undefined");
+
   addResult("TypedArray", typeof Uint8Array !== "undefined");
+
   addResult("JSON", typeof JSON !== "undefined");
+
   addResult("Fetch", typeof fetch !== "undefined");
+
   addResult("WebAssembly", typeof WebAssembly !== "undefined");
-  addResult("WebGL", (function() {
-    try {
-      var c = document.createElement("canvas");
-      return !!(c.getContext("webgl") ||
-                c.getContext("experimental-webgl"));
-    } catch(e) { return false; }
-  })());
-  addResult("WebCrypto", !!(window.crypto &&
-                             window.crypto.subtle));
+
+  addResult("WebGL", testWebGL());
+
+  addResult(
+    "WebCrypto",
+    !!(window.crypto && window.crypto.subtle)
+  );
+
   addResult("IndexedDB", typeof indexedDB !== "undefined");
+
   addResult("Web Workers", typeof Worker !== "undefined");
+
   addResult("WebSocket", typeof WebSocket !== "undefined");
+
   addResult("Local Storage", testStorage());
+
   addResult("HTTPS", location.protocol === "https:");
 };
 
+document.getElementById("assetTest").onclick = function() {
+  var output = document.getElementById("assetResult");
+
+  output.className = "item info";
+  output.textContent = "Memeriksa README.md...";
+
+  fetch("./README.md", { cache: "no-store" })
+    .then(function(response) {
+      if (!response.ok) {
+        throw new Error("HTTP " + response.status);
+      }
+
+      return response.text();
+    })
+    .then(function(data) {
+      output.className = "item pass";
+
+      output.textContent =
+        "ASSET LOADING: PASSED | README.md | " +
+        data.length + " karakter";
+    })
+    .catch(function(error) {
+      output.className = "item fail";
+
+      output.textContent =
+        "ASSET LOADING: FAILED | " + error.message;
+    });
+};
+
 document.getElementById("reload").onclick = function() {
+  var output = document.getElementById("storageResult");
+
   try {
-    localStorage.setItem("ps4_v3_persistence", "PASSED");
-    alert("Data tes disimpan. Muat ulang halaman untuk memeriksa apakah data tetap ada.");
+    localStorage.setItem("ps4_v4_persistence", "PASSED");
+
+    output.className = "item info";
+
+    output.textContent =
+      "Data tes disimpan. Sekarang muat ulang halaman.";
   } catch(e) {
-    alert("Local Storage tidak dapat menyimpan data.");
+    output.className = "item fail";
+
+    output.textContent =
+      "Local Storage tidak dapat menyimpan data.";
   }
 };
 
 try {
-  var saved = localStorage.getItem("ps4_v3_persistence");
+  var saved = localStorage.getItem("ps4_v4_persistence");
+
   if (saved === "PASSED") {
-    var notice = document.createElement("p");
-    notice.className = "pass";
-    notice.textContent =
+    var output = document.getElementById("storageResult");
+
+    output.className = "item pass";
+
+    output.textContent =
       "PERSISTENCE PASSED: Data tetap tersimpan setelah reload.";
-    results.appendChild(notice);
-    localStorage.removeItem("ps4_v3_persistence");
+
+    localStorage.removeItem("ps4_v4_persistence");
   }
-} catch(e) {}
+} catch(e) {
+  show("storageResult", "Storage tidak dapat diperiksa.");
+}
 </script>
+
 </body>
 </html>
