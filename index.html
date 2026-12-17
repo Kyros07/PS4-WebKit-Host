@@ -5,45 +5,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>PS4 WebKit Host</title>
+<title>PS4 WebKit Host - Diagnostic v2</title>
 <style>
 * { box-sizing: border-box; }
-
 body {
   margin: 0;
-  padding: 30px 18px;
+  padding: 24px 16px;
   background: #101827;
   color: #f8fafc;
   font-family: Arial, sans-serif;
 }
-
-main {
-  max-width: 760px;
-  margin: 40px auto;
-}
-
-header {
-  border-bottom: 1px solid #334155;
-  padding-bottom: 22px;
-}
-
+main { max-width: 760px; margin: 25px auto; }
 h1 { color: #55c8ff; }
-
-.subtitle { color: #94a3b8; }
-
+.subtitle, footer { color: #94a3b8; }
 .panel {
   background: #1e293b;
   border: 1px solid #334155;
   border-radius: 10px;
-  padding: 18px;
-  margin-top: 18px;
+  padding: 16px;
+  margin-top: 16px;
 }
-
-.status {
-  color: #4ade80;
-  font-weight: bold;
+.item {
+  padding: 11px;
+  margin: 8px 0;
+  background: #263449;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
 }
-
+.pass { color: #4ade80; }
+.fail { color: #f87171; }
 button {
   background: #087eae;
   color: white;
@@ -51,78 +41,90 @@ button {
   border-radius: 7px;
   padding: 12px 18px;
   font-size: 15px;
-  cursor: pointer;
 }
-
-footer {
-  margin-top: 35px;
-  color: #64748b;
-  font-size: 12px;
-}
+footer { margin-top: 25px; font-size: 12px; }
 </style>
 </head>
 <body>
 <main>
 <header>
-  <h1>PS4 WebKit Host</h1>
-  <p class="subtitle">
-    Standalone Web Compatibility Project
-  </p>
+<h1>PS4 WebKit Host</h1>
+<p class="subtitle">Standalone Web Compatibility - Diagnostic v2</p>
 </header>
 
 <section class="panel">
-  <h2>Host Status</h2>
-  <p class="status">PAGE LOADED</p>
-  <p>Halaman berhasil dimuat dari GitHub Pages.</p>
+<h2>Host Status</h2>
+<p class="pass">PAGE LOADED</p>
+<p>Static GitHub Pages host berhasil dimuat.</p>
 </section>
 
 <section class="panel">
-  <h2>Browser Information</h2>
-  <p id="browser">Checking...</p>
-  <p id="javascript">JavaScript: Checking...</p>
-  <p id="storage">Storage: Checking...</p>
+<h2>Browser Information</h2>
+<div class="item" id="browser"></div>
+<div class="item" id="platform"></div>
+<div class="item" id="screen"></div>
 </section>
 
 <section class="panel">
-  <h2>Compatibility Test</h2>
-  <button id="testButton">Jalankan Pemeriksaan</button>
-  <p id="result">Belum ada pemeriksaan.</p>
+<h2>Compatibility Results</h2>
+<div id="results">Tekan tombol untuk memulai pemeriksaan.</div>
+<button id="run">Jalankan Diagnostic v2</button>
 </section>
 
 <footer>
-  PS4 WebKit Host — Diagnostic Build
-  <br>
-  Independent static web project.
+PS4 WebKit Host - Diagnostic Only
 </footer>
 </main>
 
 <script>
 document.getElementById("browser").textContent =
-  navigator.userAgent;
+  "User Agent: " + navigator.userAgent;
 
-document.getElementById("javascript").textContent =
-  "JavaScript: ACTIVE";
+document.getElementById("platform").textContent =
+  "Platform: " + navigator.platform;
 
-try {
-  localStorage.setItem("ps4_host_test", "OK");
-  document.getElementById("storage").textContent =
-    "Storage: " + localStorage.getItem("ps4_host_test");
-  localStorage.removeItem("ps4_host_test");
-} catch (error) {
-  document.getElementById("storage").textContent =
-    "Storage: UNAVAILABLE";
+document.getElementById("screen").textContent =
+  "Screen: " + screen.width + " x " + screen.height;
+
+function check(name, value) {
+  var row = document.createElement("div");
+  row.className = "item";
+
+  var status = value ? "SUPPORTED" : "UNAVAILABLE";
+  row.className += value ? " pass" : " fail";
+  row.textContent = name + ": " + status;
+
+  document.getElementById("results").appendChild(row);
 }
 
-document.getElementById("testButton").onclick = function() {
-  var result = {
-    promise: typeof Promise !== "undefined",
-    typedArray: typeof Uint8Array !== "undefined",
-    json: typeof JSON !== "undefined",
-    fetch: typeof fetch !== "undefined"
-  };
+document.getElementById("run").onclick = function() {
+  var output = document.getElementById("results");
+  output.innerHTML = "";
 
-  document.getElementById("result").textContent =
-    JSON.stringify(result);
+  check("Promise", typeof Promise !== "undefined");
+  check("TypedArray", typeof Uint8Array !== "undefined");
+  check("JSON", typeof JSON !== "undefined");
+  check("Fetch", typeof fetch !== "undefined");
+  check("WebAssembly", typeof WebAssembly !== "undefined");
+  check("WebGL", (function() {
+    try {
+      var c = document.createElement("canvas");
+      return !!(c.getContext("webgl") ||
+                c.getContext("experimental-webgl"));
+    } catch(e) { return false; }
+  })());
+  check("WebCrypto", !!(window.crypto &&
+                         window.crypto.subtle));
+  check("IndexedDB", typeof indexedDB !== "undefined");
+  check("Web Workers", typeof Worker !== "undefined");
+  check("WebSocket", typeof WebSocket !== "undefined");
+  check("Local Storage", (function() {
+    try {
+      localStorage.setItem("test_v2", "OK");
+      localStorage.removeItem("test_v2");
+      return true;
+    } catch(e) { return false; }
+  })());
 };
 </script>
 </body>
