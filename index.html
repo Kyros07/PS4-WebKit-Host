@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <title>PS4 WebKit Diagnostic</title>
+  <title>PS4 WebKit Diagnostic v5</title>
 
   <style>
     * {
@@ -104,7 +104,7 @@
 
 <body>
 <main>
-  <h1>PS4 WebKit Diagnostic</h1>
+  <h1>PS4 WebKit Diagnostic v5</h1>
   <p class="subtitle">
     Pengujian kemampuan browser dan lingkungan JavaScript.
     Halaman ini hanya melakukan pemeriksaan diagnostik.
@@ -112,14 +112,20 @@
 
   <section class="panel">
     <h2>Informasi Browser</h2>
-    <div id="browserInfo" class="item info">Memuat informasi...</div>
+    <div id="browserInfo" class="item info">
+      Memuat informasi...
+    </div>
     <div id="screenInfo" class="item info"></div>
   </section>
 
   <section class="panel">
     <h2>WebKit Feature Test</h2>
-    <div id="testResults">Menjalankan pemeriksaan...</div>
-    <button id="runDiagnostic">Jalankan Ulang Diagnostic</button>
+    <div id="testResults">
+      Menjalankan pemeriksaan...
+    </div>
+    <button id="runDiagnostic">
+      Jalankan Ulang Diagnostic
+    </button>
   </section>
 
   <section class="panel">
@@ -140,19 +146,29 @@
   </section>
 
   <section class="panel">
+    <h2>Fetch JSON Test</h2>
+    <div id="fetchResult" class="item info">
+      Belum diuji.
+    </div>
+    <button id="fetchTest">Uji Fetch JSON</button>
+  </section>
+
+  <section class="panel">
     <h2>Catatan</h2>
     <pre>
 Tes ini memeriksa fitur browser yang tersedia.
 
-Hasil SUPPORTED berarti fitur terdeteksi.
-Hasil UNAVAILABLE berarti fitur tidak terdeteksi.
+SUPPORTED berarti fitur terdeteksi.
+UNAVAILABLE berarti fitur tidak terdeteksi.
+PASSED berarti pengujian berhasil.
+
 Hasil diagnostik bukan bukti kompatibilitas
 exploit, kernel, atau GoldHEN.
     </pre>
   </section>
 
   <footer>
-    PS4 WebKit Diagnostic — Static Web Host
+    PS4 WebKit Diagnostic v5 — Static Web Host
   </footer>
 </main>
 
@@ -182,6 +198,7 @@ exploit, kernel, atau GoldHEN.
 
     tests.forEach(function (test) {
       var row = document.createElement("div");
+
       row.className = "item " +
         (test.status === "SUPPORTED" ? "pass" :
         test.status === "UNAVAILABLE" ? "fail" : "info");
@@ -219,22 +236,36 @@ exploit, kernel, atau GoldHEN.
   document.getElementById("saveStorage").onclick = function () {
     try {
       localStorage.setItem("ps4_webkit_test", "PASSED");
+
       show(
         "storageResult",
         "Data berhasil disimpan. Muat ulang halaman untuk menguji persistensi.",
         "info"
       );
     } catch (error) {
-      show("storageResult", "Gagal menyimpan: " + error.message, "fail");
+      show(
+        "storageResult",
+        "Gagal menyimpan: " + error.message,
+        "fail"
+      );
     }
   };
 
   document.getElementById("clearStorage").onclick = function () {
     try {
       localStorage.removeItem("ps4_webkit_test");
-      show("storageResult", "Data tes sudah dihapus.", "info");
+
+      show(
+        "storageResult",
+        "Data tes sudah dihapus.",
+        "info"
+      );
     } catch (error) {
-      show("storageResult", "Gagal menghapus data.", "fail");
+      show(
+        "storageResult",
+        "Gagal menghapus data: " + error.message,
+        "fail"
+      );
     }
   };
 
@@ -244,18 +275,60 @@ exploit, kernel, atau GoldHEN.
         if (!response.ok) {
           throw new Error("HTTP " + response.status);
         }
+
         return response.text();
       })
       .then(function (content) {
         show(
           "assetResult",
-          "ASSET LOADING PASSED — " + content.length +
-          " karakter berhasil dimuat.",
+          "ASSET LOADING PASSED — " +
+          content.length + " karakter berhasil dimuat.",
           "pass"
         );
       })
       .catch(function (error) {
-        show("assetResult", "Asset gagal dimuat: " + error.message, "fail");
+        show(
+          "assetResult",
+          "ASSET LOADING FAILED — " + error.message,
+          "fail"
+        );
+      });
+  };
+
+  document.getElementById("fetchTest").onclick = function () {
+    show("fetchResult", "Sedang menguji Fetch JSON...", "info");
+
+    fetch("./diagnostics/fetch-test.json")
+      .then(function (response) {
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+
+        return response.json();
+      })
+      .then(function (data) {
+        if (
+          data.project !== "PS4-WebKit-Host" ||
+          data.firmware !== "14.04" ||
+          data.status !== "SUCCESS"
+        ) {
+          throw new Error("Isi JSON tidak sesuai.");
+        }
+
+        show(
+          "fetchResult",
+          "FETCH JSON PASSED — " +
+          data.project + " | FW " +
+          data.firmware + " | " + data.status,
+          "pass"
+        );
+      })
+      .catch(function (error) {
+        show(
+          "fetchResult",
+          "FETCH JSON FAILED — " + error.message,
+          "fail"
+        );
       });
   };
 
@@ -268,7 +341,11 @@ exploit, kernel, atau GoldHEN.
       );
     }
   } catch (error) {
-    show("storageResult", "Storage tidak dapat diperiksa.", "fail");
+    show(
+      "storageResult",
+      "Storage tidak dapat diperiksa: " + error.message,
+      "fail"
+    );
   }
 
   runDiagnostic();
