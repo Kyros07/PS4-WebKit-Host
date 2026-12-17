@@ -5,32 +5,55 @@
   function fetchWithTimeout(url, timeout) {
     return new Promise(function (resolve, reject) {
       var finished = false;
+      var timer;
+      var controller = null;
+      var options = {};
 
-      var timer = setTimeout(function () {
-        if (!finished) {
-          finished = true;
-          reject(new Error("Request timeout"));
+      function finish(error, result) {
+        if (finished) return;
+
+        finished = true;
+        clearTimeout(timer);
+
+        if (error) {
+          reject(error);
+        } else {
+          resolve(result);
         }
+      }
+
+      // AbortController hanya digunakan jika tersedia.
+      if (typeof AbortController !== "undefined") {
+        controller = new AbortController();
+        options.signal = controller.signal;
+      }
+
+      timer = setTimeout(function () {
+        if (controller) {
+          try {
+            controller.abort();
+          } catch (error) {
+            // Timeout tetap dilaporkan.
+          }
+        }
+
+        finish(new Error("Request timeout after " + timeout + " ms"));
       }, timeout);
 
-      fetch(url).then(function (response) {
-        if (!response.ok) {
-          throw new Error("HTTP " + response.status);
-        }
-        return response.text();
-      }).then(function (content) {
-        if (!finished) {
-          finished = true;
-          clearTimeout(timer);
-          resolve(content);
-        }
-      }).catch(function (error) {
-        if (!finished) {
-          finished = true;
-          clearTimeout(timer);
-          reject(error);
-        }
-      });
+      fetch(url, options)
+        .then(function (response) {
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+
+          return response.text();
+        })
+        .then(function (content) {
+          finish(null, content);
+        })
+        .catch(function (error) {
+          finish(error);
+        });
     });
   }
 
@@ -47,20 +70,20 @@
       }
 
       function storageTest() {
-        var key = "__ps4_reliability_test__";
+        var key = "__ps4_reliability_v11__";
         var passed = true;
 
         try {
           for (var i = 0; i < 5; i++) {
-            localStorage.setItem(key, "test-" + i);
+            var value = "test-" + i;
 
-            if (localStorage.getItem(key) !== "test-" + i) {
+            localStorage.setItem(key, value);
+
+            if (localStorage.getItem(key) !== value) {
               passed = false;
               break;
             }
           }
-
-          localStorage.removeItem(key);
 
           add(
             "Repeated Storage Operations",
@@ -68,7 +91,21 @@
             "5 write/read cycles"
           );
         } catch (error) {
-          add("Repeated Storage Operations", "ERROR", error.message);
+          add(
+            "Repeated Storage Operations",
+            "ERROR",
+            error.message
+          );
+        } finally {
+          try {
+            localStorage.removeItem(key);
+          } catch (cleanupError) {
+            add(
+              "Storage Cleanup",
+              "ERROR",
+              cleanupError.message
+            );
+          }
         }
       }
 
@@ -81,7 +118,7 @@
 
             add(
               "JavaScript Timer",
-              elapsed >= 0 ? "PASSED" : "FAILED",
+              elapsed >= 80 ? "PASSED" : "FAILED",
               "Elapsed: " + elapsed + " ms"
             );
 
@@ -113,34 +150,43 @@
         return fetchWithTimeout(
           "./diagnostics/fetch-test.json",
           10000
-        ).then(function (content) {
-          var data = JSON.parse(content);
+        )
+          .then(function (content) {
+            var data = JSON.parse(content);
 
-          var valid =
-            data.project === "PS4-WebKit-Host" &&
-            data.firmware === "14.04" &&
-            data.status === "SUCCESS";
+            var valid =
+              data.project === "PS4-WebKit-Host" &&
+              data.firmware === "14.04" &&
+              data.status === "SUCCESS";
 
-          add(
-            "JSON Resource Loading",
-            valid ? "PASSED" : "FAILED",
-            "Time: " + (Date.now() - start) + " ms"
-          );
-        }).catch(function (error) {
-          add("JSON Resource Loading", "FAILED", error.message);
-        });
+            add(
+              "JSON Resource Loading",
+              valid ? "PASSED" : "FAILED",
+              "Time: " + (Date.now() - start) + " ms"
+            );
+          })
+          .catch(function (error) {
+            add(
+              "JSON Resource Loading",
+              "FAILED",
+              error.message
+            );
+          });
       }
 
       function repeatedFetchTest() {
         var count = 0;
+        var start = Date.now();
 
         function next() {
           if (count >= 3) {
             add(
               "Repeated Asset Requests",
               "PASSED",
-              "3 consecutive requests completed"
+              "3 consecutive requests | " +
+                (Date.now() - start) + " ms"
             );
+
             return Promise.resolve();
           }
 
@@ -151,6 +197,7 @@
               if (!content.length) {
                 throw new Error("Empty response");
               }
+
               return next();
             })
             .catch(function (error) {
