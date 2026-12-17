@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>PS4 WebKit Host</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 30px 18px;
+  background: #101827;
+  color: #f8fafc;
+  font-family: Arial, sans-serif;
+}
+
+main {
+  max-width: 760px;
+  margin: 40px auto;
+}
+
+header {
+  border-bottom: 1px solid #334155;
+  padding-bottom: 22px;
+}
+
+h1 { color: #55c8ff; }
+
+.subtitle { color: #94a3b8; }
+
+.panel {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 18px;
+  margin-top: 18px;
+}
+
+.status {
+  color: #4ade80;
+  font-weight: bold;
+}
+
+button {
+  background: #087eae;
+  color: white;
+  border: 0;
+  border-radius: 7px;
+  padding: 12px 18px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+footer {
+  margin-top: 35px;
+  color: #64748b;
+  font-size: 12px;
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>PS4 WebKit Host</h1>
+  <p class="subtitle">
+    Standalone Web Compatibility Project
+  </p>
+</header>
+
+<section class="panel">
+  <h2>Host Status</h2>
+  <p class="status">PAGE LOADED</p>
+  <p>Halaman berhasil dimuat dari GitHub Pages.</p>
+</section>
+
+<section class="panel">
+  <h2>Browser Information</h2>
+  <p id="browser">Checking...</p>
+  <p id="javascript">JavaScript: Checking...</p>
+  <p id="storage">Storage: Checking...</p>
+</section>
+
+<section class="panel">
+  <h2>Compatibility Test</h2>
+  <button id="testButton">Jalankan Pemeriksaan</button>
+  <p id="result">Belum ada pemeriksaan.</p>
+</section>
+
+<footer>
+  PS4 WebKit Host — Diagnostic Build
+  <br>
+  Independent static web project.
+</footer>
+</main>
+
+<script>
+document.getElementById("browser").textContent =
+  navigator.userAgent;
+
+document.getElementById("javascript").textContent =
+  "JavaScript: ACTIVE";
+
+try {
+  localStorage.setItem("ps4_host_test", "OK");
+  document.getElementById("storage").textContent =
+    "Storage: " + localStorage.getItem("ps4_host_test");
+  localStorage.removeItem("ps4_host_test");
+} catch (error) {
+  document.getElementById("storage").textContent =
+    "Storage: UNAVAILABLE";
+}
+
+document.getElementById("testButton").onclick = function() {
+  var result = {
+    promise: typeof Promise !== "undefined",
+    typedArray: typeof Uint8Array !== "undefined",
+    json: typeof JSON !== "undefined",
+    fetch: typeof fetch !== "undefined"
+  };
+
+  document.getElementById("result").textContent =
+    JSON.stringify(result);
+};
+</script>
+</body>
+</html>
