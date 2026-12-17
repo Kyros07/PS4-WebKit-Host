@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <title>PS4 WebKit Diagnostic v8</title>
+  <title>PS4 WebKit Diagnostic v9</title>
   <style>
     * { box-sizing: border-box; }
 
@@ -17,18 +17,11 @@
       font-family: Arial, sans-serif;
     }
 
-    main {
-      max-width: 850px;
-      margin: auto;
-    }
-
+    main { max-width: 850px; margin: auto; }
     h1 { color: #60a5fa; margin-bottom: 8px; }
     h2 { font-size: 20px; }
 
-    .subtitle {
-      color: #94a3b8;
-      line-height: 1.6;
-    }
+    .subtitle { color: #94a3b8; line-height: 1.6; }
 
     .panel {
       background: #1e293b;
@@ -71,6 +64,11 @@
       cursor: pointer;
     }
 
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
     button:active { background: #1d4ed8; }
 
     pre {
@@ -90,10 +88,10 @@
 
 <body>
 <main>
-  <h1>PS4 WebKit Diagnostic v8</h1>
+  <h1>PS4 WebKit Diagnostic v9</h1>
   <p class="subtitle">
-    Browser environment, WebKit features, asset loading,
-    JSON dan JavaScript runtime analysis.
+    WebKit features, browser environment, runtime,
+    asset loading dan host reliability.
   </p>
 
   <section class="panel">
@@ -140,6 +138,14 @@
   </section>
 
   <section class="panel">
+    <h2>Host Reliability Test v9</h2>
+    <div id="reliabilityResults" class="item info">
+      Belum diuji.
+    </div>
+    <button id="reliabilityTest">Jalankan Reliability Test</button>
+  </section>
+
+  <section class="panel">
     <h2>Catatan Pengujian</h2>
     <pre>
 PASSED      : Pengujian berhasil.
@@ -148,20 +154,21 @@ ERROR       : Terjadi kesalahan saat pengujian.
 UNAVAILABLE : API tidak tersedia.
 INFO        : Informasi tambahan.
 
-Hasil diagnostic ini menguji fitur browser standar.
-Hasilnya bukan bukti kompatibilitas exploit,
+Diagnostic ini menguji fitur browser standar.
+Bukan bukti kompatibilitas exploit,
 akses kernel, atau keberhasilan GoldHEN.
     </pre>
   </section>
 
   <footer>
-    PS4 WebKit Diagnostic v8 — Static Web Host
+    PS4 WebKit Diagnostic v9 — Static Web Host
   </footer>
 </main>
 
 <script src="./diagnostics/webkit-check.js"></script>
 <script src="./diagnostics/runtime-test.js"></script>
 <script src="./diagnostics/environment-test.js"></script>
+<script src="./diagnostics/reliability-test.js"></script>
 
 <script>
 (function () {
@@ -212,8 +219,7 @@ akses kernel, atau keberhasilan GoldHEN.
     var container = document.getElementById("testResults");
 
     if (!window.WebKitDiagnostic) {
-      container.textContent =
-        "Modul WebKit Diagnostic gagal dimuat.";
+      container.textContent = "Modul WebKit Diagnostic gagal dimuat.";
       return;
     }
 
@@ -228,8 +234,7 @@ akses kernel, atau keberhasilan GoldHEN.
     var container = document.getElementById("runtimeResults");
 
     if (!window.RuntimeDiagnostic) {
-      container.textContent =
-        "Modul Runtime Diagnostic gagal dimuat.";
+      container.textContent = "Modul Runtime Diagnostic gagal dimuat.";
       return;
     }
 
@@ -244,17 +249,47 @@ akses kernel, atau keberhasilan GoldHEN.
     var container = document.getElementById("environmentResults");
 
     if (!window.EnvironmentDiagnostic) {
-      container.textContent =
-        "Modul Environment Diagnostic gagal dimuat.";
+      container.textContent = "Modul Environment Diagnostic gagal dimuat.";
       return;
     }
 
     try {
       renderTests(container, window.EnvironmentDiagnostic.run());
     } catch (error) {
-      container.textContent =
-        "Environment error: " + error.message;
+      container.textContent = "Environment error: " + error.message;
     }
+  }
+
+  function runReliabilityTest() {
+    var container = document.getElementById("reliabilityResults");
+    var button = document.getElementById("reliabilityTest");
+
+    if (!window.ReliabilityDiagnostic) {
+      show(
+        "reliabilityResults",
+        "Modul Reliability Diagnostic gagal dimuat.",
+        "fail"
+      );
+      return;
+    }
+
+    button.disabled = true;
+    show("reliabilityResults", "Pengujian sedang berjalan...", "info");
+
+    window.ReliabilityDiagnostic.run()
+      .then(function (results) {
+        renderTests(container, results);
+      })
+      .catch(function (error) {
+        show(
+          "reliabilityResults",
+          "Reliability error: " + error.message,
+          "fail"
+        );
+      })
+      .then(function () {
+        button.disabled = false;
+      });
   }
 
   document.getElementById("browserInfo").textContent =
@@ -264,24 +299,15 @@ akses kernel, atau keberhasilan GoldHEN.
     "Resolusi: " + screen.width + " x " + screen.height +
     " | Bahasa: " + navigator.language;
 
-  document.getElementById("runDiagnostic").onclick =
-    runDiagnostic;
-
-  document.getElementById("runtimeTest").onclick =
-    runRuntimeTest;
-
-  document.getElementById("environmentTest").onclick =
-    runEnvironmentTest;
+  document.getElementById("runDiagnostic").onclick = runDiagnostic;
+  document.getElementById("runtimeTest").onclick = runRuntimeTest;
+  document.getElementById("environmentTest").onclick = runEnvironmentTest;
+  document.getElementById("reliabilityTest").onclick = runReliabilityTest;
 
   document.getElementById("saveStorage").onclick = function () {
     try {
       localStorage.setItem("ps4_webkit_test", "PASSED");
-
-      show(
-        "storageResult",
-        "Data disimpan. Muat ulang untuk menguji persistensi.",
-        "info"
-      );
+      show("storageResult", "Data tes berhasil disimpan.", "pass");
     } catch (error) {
       show("storageResult", error.message, "fail");
     }
@@ -290,12 +316,7 @@ akses kernel, atau keberhasilan GoldHEN.
   document.getElementById("clearStorage").onclick = function () {
     try {
       localStorage.removeItem("ps4_webkit_test");
-
-      show(
-        "storageResult",
-        "Data tes berhasil dihapus.",
-        "info"
-      );
+      show("storageResult", "Data tes berhasil dihapus.", "info");
     } catch (error) {
       show("storageResult", error.message, "fail");
     }
@@ -304,36 +325,25 @@ akses kernel, atau keberhasilan GoldHEN.
   document.getElementById("assetTest").onclick = function () {
     fetch("./README.md")
       .then(function (response) {
-        if (!response.ok) {
-          throw new Error("HTTP " + response.status);
-        }
-
+        if (!response.ok) throw new Error("HTTP " + response.status);
         return response.text();
       })
       .then(function (content) {
         show(
           "assetResult",
-          "ASSET LOADING PASSED — " +
-            content.length + " karakter.",
+          "ASSET PASSED — " + content.length + " karakter.",
           "pass"
         );
       })
       .catch(function (error) {
-        show(
-          "assetResult",
-          "ASSET FAILED — " + error.message,
-          "fail"
-        );
+        show("assetResult", "ASSET FAILED — " + error.message, "fail");
       });
   };
 
   document.getElementById("jsonTest").onclick = function () {
     fetch("./diagnostics/fetch-test.json")
       .then(function (response) {
-        if (!response.ok) {
-          throw new Error("HTTP " + response.status);
-        }
-
+        if (!response.ok) throw new Error("HTTP " + response.status);
         return response.json();
       })
       .then(function (data) {
@@ -347,17 +357,12 @@ akses kernel, atau keberhasilan GoldHEN.
 
         show(
           "jsonResult",
-          "FETCH JSON PASSED — " +
-            data.project + " | FW " + data.firmware,
+          "JSON PASSED — " + data.project + " | FW " + data.firmware,
           "pass"
         );
       })
       .catch(function (error) {
-        show(
-          "jsonResult",
-          "FETCH JSON FAILED — " + error.message,
-          "fail"
-        );
+        show("jsonResult", "JSON FAILED — " + error.message, "fail");
       });
   };
 
@@ -370,11 +375,7 @@ akses kernel, atau keberhasilan GoldHEN.
       );
     }
   } catch (error) {
-    show(
-      "storageResult",
-      "Storage tidak dapat diperiksa.",
-      "fail"
-    );
+    show("storageResult", "Storage tidak dapat diperiksa.", "fail");
   }
 
   runDiagnostic();
