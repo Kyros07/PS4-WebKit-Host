@@ -5,9 +5,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <title>PS4 WebKit Diagnostic v9</title>
+  <title>PS4 WebKit Diagnostic v1.2</title>
+
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -17,11 +20,24 @@
       font-family: Arial, sans-serif;
     }
 
-    main { max-width: 850px; margin: auto; }
-    h1 { color: #60a5fa; margin-bottom: 8px; }
-    h2 { font-size: 20px; }
+    main {
+      max-width: 850px;
+      margin: auto;
+    }
 
-    .subtitle { color: #94a3b8; line-height: 1.6; }
+    h1 {
+      color: #60a5fa;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: 20px;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      line-height: 1.6;
+    }
 
     .panel {
       background: #1e293b;
@@ -40,9 +56,17 @@
       overflow-wrap: anywhere;
     }
 
-    .pass { border-left-color: #22c55e; }
-    .fail { border-left-color: #ef4444; }
-    .info { border-left-color: #3b82f6; }
+    .pass {
+      border-left-color: #22c55e;
+    }
+
+    .fail {
+      border-left-color: #ef4444;
+    }
+
+    .info {
+      border-left-color: #3b82f6;
+    }
 
     .status {
       font-weight: bold;
@@ -69,7 +93,9 @@
       cursor: default;
     }
 
-    button:active { background: #1d4ed8; }
+    button:active {
+      background: #1d4ed8;
+    }
 
     pre {
       white-space: pre-wrap;
@@ -83,15 +109,61 @@
       font-size: 12px;
       text-align: center;
     }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .summary-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .summary-label {
+      display: block;
+      color: #94a3b8;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .summary-value {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .summary-info {
+      border-color: #3b82f6;
+    }
+
+    .summary-info .summary-value {
+      color: #60a5fa;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 12px;
+      }
+
+      .panel {
+        padding: 14px;
+      }
+    }
   </style>
 </head>
 
 <body>
 <main>
-  <h1>PS4 WebKit Diagnostic v9</h1>
+
+  <h1>PS4 WebKit Diagnostic v1.2</h1>
+
   <p class="subtitle">
     WebKit features, browser environment, runtime,
-    asset loading dan host reliability.
+    asset loading, host reliability dan compatibility report.
   </p>
 
   <section class="panel">
@@ -146,9 +218,32 @@
   </section>
 
   <section class="panel">
+    <h2>Compatibility Report v1.2</h2>
+
+    <div id="compatibilityStatus" class="item info">
+      Belum ada laporan.
+    </div>
+
+    <div id="compatibilitySummary" class="summary-grid" hidden></div>
+
+    <h3>Detail Hasil Gabungan</h3>
+    <div id="compatibilityResults">Belum ada laporan.</div>
+
+    <button id="generateCompatibilityReport">
+      Generate Compatibility Report
+    </button>
+
+    <button id="exportCompatibilityReport" disabled>
+      Export JSON Report
+    </button>
+  </section>
+
+  <section class="panel">
     <h2>Catatan Pengujian</h2>
+
     <pre>
 PASSED      : Pengujian berhasil.
+SUPPORTED   : API terdeteksi tersedia.
 FAILED      : Pengujian tidak sesuai harapan.
 ERROR       : Terjadi kesalahan saat pengujian.
 UNAVAILABLE : API tidak tersedia.
@@ -161,18 +256,22 @@ akses kernel, atau keberhasilan GoldHEN.
   </section>
 
   <footer>
-    PS4 WebKit Diagnostic v9 — Static Web Host
+    PS4 WebKit Diagnostic v1.2 — Static Web Host
   </footer>
+
 </main>
 
 <script src="./diagnostics/webkit-check.js"></script>
 <script src="./diagnostics/runtime-test.js"></script>
 <script src="./diagnostics/environment-test.js"></script>
 <script src="./diagnostics/reliability-test.js"></script>
+<script src="./diagnostics/compatibility-report.js"></script>
 
 <script>
 (function () {
   "use strict";
+
+  var latestCompatibilityReport = null;
 
   function show(id, message, type) {
     var element = document.getElementById(id);
@@ -190,7 +289,8 @@ akses kernel, atau keberhasilan GoldHEN.
       row.className = "item " +
         (status === "SUPPORTED" || status === "PASSED"
           ? "pass"
-          : status === "UNAVAILABLE" || status === "FAILED" ||
+          : status === "UNAVAILABLE" ||
+            status === "FAILED" ||
             status === "ERROR"
             ? "fail"
             : "info");
@@ -292,6 +392,174 @@ akses kernel, atau keberhasilan GoldHEN.
       });
   }
 
+  function renderCompatibilitySummary(summary) {
+    var container = document.getElementById("compatibilitySummary");
+
+    var values = [
+      ["TOTAL", summary.total, ""],
+      ["PASSED", summary.passed, ""],
+      ["SUPPORTED", summary.supported, ""],
+      ["INFO", summary.info, "summary-info"],
+      ["UNAVAILABLE", summary.unavailable, ""],
+      ["FAILED", summary.failed, ""],
+      ["ERROR", summary.errors, ""]
+    ];
+
+    container.innerHTML = "";
+
+    values.forEach(function (entry) {
+      var card = document.createElement("div");
+      card.className = "summary-card " + entry[2];
+
+      var label = document.createElement("span");
+      label.className = "summary-label";
+      label.textContent = entry[0];
+
+      var value = document.createElement("span");
+      value.className = "summary-value";
+      value.textContent = String(entry[1]);
+
+      card.appendChild(label);
+      card.appendChild(value);
+      container.appendChild(card);
+    });
+
+    container.hidden = false;
+  }
+
+  function generateCompatibilityReport() {
+    var generateButton =
+      document.getElementById("generateCompatibilityReport");
+
+    var exportButton =
+      document.getElementById("exportCompatibilityReport");
+
+    if (!window.CompatibilityReport ||
+        typeof window.CompatibilityReport.run !== "function") {
+      show(
+        "compatibilityStatus",
+        "Modul Compatibility Report gagal dimuat.",
+        "fail"
+      );
+      return;
+    }
+
+    generateButton.disabled = true;
+    exportButton.disabled = true;
+    latestCompatibilityReport = null;
+
+    show(
+      "compatibilityStatus",
+      "Mengumpulkan hasil seluruh diagnostic...",
+      "info"
+    );
+
+    document.getElementById("compatibilitySummary").hidden = true;
+
+    document.getElementById("compatibilityResults").textContent =
+      "Pengujian sedang berjalan...";
+
+    window.CompatibilityReport.run()
+      .then(function (report) {
+        latestCompatibilityReport = report;
+
+        renderCompatibilitySummary(report.summary);
+
+        renderTests(
+          document.getElementById("compatibilityResults"),
+          report.results
+        );
+
+        show(
+          "compatibilityStatus",
+          "Report berhasil dibuat untuk firmware " +
+          report.targetFirmware +
+          ". Total pemeriksaan: " +
+          report.summary.total + ".",
+          "pass"
+        );
+
+        exportButton.disabled = false;
+      })
+      .catch(function (error) {
+        show(
+          "compatibilityStatus",
+          "Gagal membuat report: " + error.message,
+          "fail"
+        );
+
+        document.getElementById("compatibilityResults").textContent =
+          "Report tidak berhasil dibuat.";
+      })
+      .then(function () {
+        generateButton.disabled = false;
+      });
+  }
+
+  function exportCompatibilityReport() {
+    if (!latestCompatibilityReport) {
+      show(
+        "compatibilityStatus",
+        "Buat report terlebih dahulu sebelum export.",
+        "fail"
+      );
+      return;
+    }
+
+    var json = JSON.stringify(latestCompatibilityReport, null, 2);
+
+    var filename =
+      "ps4-webkit-compatibility-report-fw-14.04.json";
+
+    try {
+      var blob = new Blob([json], {
+        type: "application/json;charset=utf-8"
+      });
+
+      if (window.URL && window.URL.createObjectURL) {
+        var objectUrl = window.URL.createObjectURL(blob);
+        var link = document.createElement("a");
+
+        link.href = objectUrl;
+        link.download = filename;
+        link.style.display = "none";
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        window.setTimeout(function () {
+          window.URL.revokeObjectURL(objectUrl);
+        }, 1000);
+
+        show(
+          "compatibilityStatus",
+          "File JSON disiapkan: " + filename +
+          ". Periksa hasil unduhan browser.",
+          "info"
+        );
+      } else {
+        var dataUrl =
+          "data:application/json;charset=utf-8," +
+          encodeURIComponent(json);
+
+        window.open(dataUrl, "_blank");
+
+        show(
+          "compatibilityStatus",
+          "JSON dibuka sebagai data. Simpan dari browser jika didukung.",
+          "info"
+        );
+      }
+    } catch (error) {
+      show(
+        "compatibilityStatus",
+        "Export gagal: " + error.message,
+        "fail"
+      );
+    }
+  }
+
   document.getElementById("browserInfo").textContent =
     navigator.userAgent;
 
@@ -303,6 +571,12 @@ akses kernel, atau keberhasilan GoldHEN.
   document.getElementById("runtimeTest").onclick = runRuntimeTest;
   document.getElementById("environmentTest").onclick = runEnvironmentTest;
   document.getElementById("reliabilityTest").onclick = runReliabilityTest;
+
+  document.getElementById("generateCompatibilityReport").onclick =
+    generateCompatibilityReport;
+
+  document.getElementById("exportCompatibilityReport").onclick =
+    exportCompatibilityReport;
 
   document.getElementById("saveStorage").onclick = function () {
     try {
@@ -325,7 +599,9 @@ akses kernel, atau keberhasilan GoldHEN.
   document.getElementById("assetTest").onclick = function () {
     fetch("./README.md")
       .then(function (response) {
-        if (!response.ok) throw new Error("HTTP " + response.status);
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
         return response.text();
       })
       .then(function (content) {
@@ -343,7 +619,9 @@ akses kernel, atau keberhasilan GoldHEN.
   document.getElementById("jsonTest").onclick = function () {
     fetch("./diagnostics/fetch-test.json")
       .then(function (response) {
-        if (!response.ok) throw new Error("HTTP " + response.status);
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
         return response.json();
       })
       .then(function (data) {
@@ -357,7 +635,8 @@ akses kernel, atau keberhasilan GoldHEN.
 
         show(
           "jsonResult",
-          "JSON PASSED — " + data.project + " | FW " + data.firmware,
+          "JSON PASSED — " + data.project +
+          " | FW " + data.firmware,
           "pass"
         );
       })
@@ -379,7 +658,9 @@ akses kernel, atau keberhasilan GoldHEN.
   }
 
   runDiagnostic();
+
 })();
 </script>
+
 </body>
 </html>
