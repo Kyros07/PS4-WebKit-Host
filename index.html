@@ -5,95 +5,54 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <title>PS4 WebKit Diagnostic v6</title>
-
+  <title>PS4 WebKit Diagnostic v7</title>
   <style>
     * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      padding: 24px;
-      background: #101827;
-      color: #f1f5f9;
+      margin: 0; padding: 24px;
+      background: #101827; color: #f1f5f9;
       font-family: Arial, sans-serif;
     }
-
-    main {
-      max-width: 850px;
-      margin: auto;
-    }
-
+    main { max-width: 850px; margin: auto; }
     h1 { color: #60a5fa; margin-bottom: 8px; }
     h2 { font-size: 20px; }
-
-    .subtitle {
-      color: #94a3b8;
-      line-height: 1.6;
-    }
-
+    .subtitle { color: #94a3b8; line-height: 1.6; }
     .panel {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 18px;
-      margin-top: 18px;
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 12px; padding: 18px; margin-top: 18px;
     }
-
     .item {
-      padding: 12px;
-      margin: 8px 0;
-      background: #0f172a;
-      border-radius: 7px;
+      padding: 12px; margin: 8px 0;
+      background: #0f172a; border-radius: 7px;
       border-left: 4px solid #64748b;
       overflow-wrap: anywhere;
     }
-
     .pass { border-left-color: #22c55e; }
     .fail { border-left-color: #ef4444; }
     .info { border-left-color: #3b82f6; }
-
-    .status {
-      font-weight: bold;
-      float: right;
-    }
-
+    .status { font-weight: bold; float: right; }
     button {
-      display: block;
-      width: 100%;
-      padding: 14px;
-      margin-top: 10px;
-      border: 0;
-      border-radius: 8px;
-      background: #2563eb;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
+      display: block; width: 100%; padding: 14px;
+      margin-top: 10px; border: 0; border-radius: 8px;
+      background: #2563eb; color: white;
+      font-size: 16px; font-weight: bold; cursor: pointer;
     }
-
     button:active { background: #1d4ed8; }
-
     pre {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
+      white-space: pre-wrap; overflow-wrap: anywhere;
       color: #cbd5e1;
     }
-
     footer {
-      margin-top: 25px;
-      color: #64748b;
-      font-size: 12px;
-      text-align: center;
+      margin-top: 25px; color: #64748b;
+      font-size: 12px; text-align: center;
     }
   </style>
 </head>
-
 <body>
 <main>
-  <h1>PS4 WebKit Diagnostic</h1>
+  <h1>PS4 WebKit Diagnostic v7</h1>
   <p class="subtitle">
-    Diagnostic v6 — pemeriksaan browser, JavaScript,
-    penyimpanan, dan pemuatan data JSON.
+    Browser feature, asset loading, JSON dan JavaScript runtime test.
   </p>
 
   <section class="panel">
@@ -104,7 +63,7 @@
 
   <section class="panel">
     <h2>WebKit Feature Test</h2>
-    <div id="testResults">Menjalankan pemeriksaan...</div>
+    <div id="testResults">Menjalankan...</div>
     <button id="runDiagnostic">Jalankan Ulang Diagnostic</button>
   </section>
 
@@ -128,52 +87,49 @@
   </section>
 
   <section class="panel">
+    <h2>JavaScript Runtime Test</h2>
+    <div id="runtimeResults">Belum diuji.</div>
+    <button id="runtimeTest">Jalankan Runtime Test</button>
+  </section>
+
+  <section class="panel">
     <h2>Catatan</h2>
     <pre>
-SUPPORTED berarti API terdeteksi.
-UNAVAILABLE berarti API tidak terdeteksi.
-PASSED berarti pengujian terkait berhasil.
+PASSED berarti pengujian berhasil.
+FAILED berarti pengujian tidak sesuai harapan.
+ERROR berarti terjadi kesalahan saat pengujian.
 
-Hasil diagnostik bukan bukti kompatibilitas
-exploit, kernel, atau GoldHEN.
+Hasil ini bukan bukti kompatibilitas exploit,
+kernel, atau GoldHEN.
     </pre>
   </section>
 
-  <footer>
-    PS4 WebKit Diagnostic v6 — Static Web Host
-  </footer>
+  <footer>PS4 WebKit Diagnostic v7 — Static Web Host</footer>
 </main>
 
 <script src="./diagnostics/webkit-check.js"></script>
+<script src="./diagnostics/runtime-test.js"></script>
 
 <script>
 (function () {
   "use strict";
 
-  var results = document.getElementById("testResults");
-
   function show(id, message, type) {
-    var element = document.getElementById(id);
-    element.className = "item " + (type || "info");
-    element.textContent = message;
+    var el = document.getElementById(id);
+    el.className = "item " + (type || "info");
+    el.textContent = message;
   }
 
-  function runDiagnostic() {
-    results.innerHTML = "";
-
-    if (!window.WebKitDiagnostic) {
-      results.textContent = "Modul diagnostic gagal dimuat.";
-      return;
-    }
-
-    var tests = window.WebKitDiagnostic.run();
+  function renderTests(container, tests) {
+    container.innerHTML = "";
 
     tests.forEach(function (test) {
       var row = document.createElement("div");
-
       row.className = "item " +
-        (test.status === "SUPPORTED" ? "pass" :
-        test.status === "UNAVAILABLE" ? "fail" : "info");
+        (test.status === "SUPPORTED" || test.status === "PASSED"
+          ? "pass"
+          : test.status === "UNAVAILABLE" || test.status === "FAILED"
+            ? "fail" : "info");
 
       var name = document.createElement("strong");
       name.textContent = test.name;
@@ -191,8 +147,23 @@ exploit, kernel, atau GoldHEN.
         row.appendChild(detail);
       }
 
-      results.appendChild(row);
+      container.appendChild(row);
     });
+  }
+
+  function runDiagnostic() {
+    var container = document.getElementById("testResults");
+
+    if (!window.WebKitDiagnostic) {
+      container.textContent = "Modul WebKit Diagnostic gagal dimuat.";
+      return;
+    }
+
+    try {
+      renderTests(container, window.WebKitDiagnostic.run());
+    } catch (error) {
+      container.textContent = "Diagnostic error: " + error.message;
+    }
   }
 
   document.getElementById("browserInfo").textContent =
@@ -202,20 +173,14 @@ exploit, kernel, atau GoldHEN.
     "Resolusi: " + screen.width + " x " + screen.height +
     " | Bahasa: " + navigator.language;
 
-  document.getElementById("runDiagnostic").onclick =
-    runDiagnostic;
+  document.getElementById("runDiagnostic").onclick = runDiagnostic;
 
   document.getElementById("saveStorage").onclick = function () {
     try {
       localStorage.setItem("ps4_webkit_test", "PASSED");
-
-      show(
-        "storageResult",
-        "Data tersimpan. Muat ulang halaman untuk memeriksa persistensi.",
-        "info"
-      );
+      show("storageResult", "Data disimpan. Muat ulang untuk menguji persistensi.", "info");
     } catch (error) {
-      show("storageResult", "Gagal menyimpan: " + error.message, "fail");
+      show("storageResult", error.message, "fail");
     }
   };
 
@@ -224,74 +189,61 @@ exploit, kernel, atau GoldHEN.
       localStorage.removeItem("ps4_webkit_test");
       show("storageResult", "Data tes berhasil dihapus.", "info");
     } catch (error) {
-      show("storageResult", "Gagal menghapus data.", "fail");
+      show("storageResult", error.message, "fail");
     }
   };
 
   document.getElementById("assetTest").onclick = function () {
     fetch("./README.md")
       .then(function (response) {
-        if (!response.ok) {
-          throw new Error("HTTP " + response.status);
-        }
+        if (!response.ok) throw new Error("HTTP " + response.status);
         return response.text();
       })
       .then(function (content) {
-        show(
-          "assetResult",
-          "ASSET LOADING PASSED — " +
-          content.length + " karakter berhasil dimuat.",
-          "pass"
-        );
+        show("assetResult", "ASSET LOADING PASSED — " + content.length + " karakter.", "pass");
       })
       .catch(function (error) {
-        show("assetResult", "Gagal memuat asset: " + error.message, "fail");
+        show("assetResult", "ASSET FAILED — " + error.message, "fail");
       });
   };
 
   document.getElementById("jsonTest").onclick = function () {
     fetch("./diagnostics/fetch-test.json")
       .then(function (response) {
-        if (!response.ok) {
-          throw new Error("HTTP " + response.status);
-        }
+        if (!response.ok) throw new Error("HTTP " + response.status);
         return response.json();
       })
       .then(function (data) {
-        if (
-          data.project !== "PS4-WebKit-Host" ||
-          data.test !== "Fetch JSON" ||
-          data.firmware !== "14.04" ||
-          data.status !== "SUCCESS"
-        ) {
+        if (data.project !== "PS4-WebKit-Host" ||
+            data.firmware !== "14.04" ||
+            data.status !== "SUCCESS") {
           throw new Error("Isi JSON tidak sesuai.");
         }
-
-        show(
-          "jsonResult",
-          "FETCH JSON PASSED — Project: " + data.project +
-          " | Test: " + data.test +
-          " | Firmware: " + data.firmware +
-          " | Status: " + data.status,
-          "pass"
-        );
+        show("jsonResult", "FETCH JSON PASSED — " + data.project + " | FW " + data.firmware, "pass");
       })
       .catch(function (error) {
-        show(
-          "jsonResult",
-          "FETCH JSON FAILED — " + error.message,
-          "fail"
-        );
+        show("jsonResult", "FETCH JSON FAILED — " + error.message, "fail");
       });
+  };
+
+  document.getElementById("runtimeTest").onclick = function () {
+    var container = document.getElementById("runtimeResults");
+
+    if (!window.RuntimeDiagnostic) {
+      container.textContent = "Modul Runtime Diagnostic gagal dimuat.";
+      return;
+    }
+
+    try {
+      renderTests(container, window.RuntimeDiagnostic.run());
+    } catch (error) {
+      container.textContent = "Runtime error: " + error.message;
+    }
   };
 
   try {
     if (localStorage.getItem("ps4_webkit_test") === "PASSED") {
-      show(
-        "storageResult",
-        "PERSISTENCE PASSED — Data tetap tersimpan setelah reload.",
-        "pass"
-      );
+      show("storageResult", "PERSISTENCE PASSED — Data tetap tersimpan setelah reload.", "pass");
     }
   } catch (error) {
     show("storageResult", "Storage tidak dapat diperiksa.", "fail");
