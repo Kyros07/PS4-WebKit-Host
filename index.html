@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>PS4 WebKit Host - Diagnostic v2</title>
+<title>PS4 WebKit Host - Diagnostic v3</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -34,6 +34,7 @@ h1 { color: #55c8ff; }
 }
 .pass { color: #4ade80; }
 .fail { color: #f87171; }
+.info { color: #facc15; }
 button {
   background: #087eae;
   color: white;
@@ -41,6 +42,7 @@ button {
   border-radius: 7px;
   padding: 12px 18px;
   font-size: 15px;
+  margin: 5px 0;
 }
 footer { margin-top: 25px; font-size: 12px; }
 </style>
@@ -49,13 +51,15 @@ footer { margin-top: 25px; font-size: 12px; }
 <main>
 <header>
 <h1>PS4 WebKit Host</h1>
-<p class="subtitle">Standalone Web Compatibility - Diagnostic v2</p>
+<p class="subtitle">Standalone Web Compatibility - Diagnostic v3</p>
 </header>
 
 <section class="panel">
 <h2>Host Status</h2>
 <p class="pass">PAGE LOADED</p>
 <p>Static GitHub Pages host berhasil dimuat.</p>
+<div class="item" id="https"></div>
+<div class="item" id="secure"></div>
 </section>
 
 <section class="panel">
@@ -68,15 +72,18 @@ footer { margin-top: 25px; font-size: 12px; }
 <section class="panel">
 <h2>Compatibility Results</h2>
 <div id="results">Tekan tombol untuk memulai pemeriksaan.</div>
-<button id="run">Jalankan Diagnostic v2</button>
+<button id="run">Jalankan Diagnostic v3</button>
+<button id="reload">Uji Persistensi Storage</button>
 </section>
 
 <footer>
-PS4 WebKit Host - Diagnostic Only
+PS4 WebKit Host - Diagnostic Only - v3
 </footer>
 </main>
 
 <script>
+var results = document.getElementById("results");
+
 document.getElementById("browser").textContent =
   "User Agent: " + navigator.userAgent;
 
@@ -86,46 +93,77 @@ document.getElementById("platform").textContent =
 document.getElementById("screen").textContent =
   "Screen: " + screen.width + " x " + screen.height;
 
-function check(name, value) {
+document.getElementById("https").textContent =
+  "HTTPS: " + (location.protocol === "https:" ? "YES" : "NO");
+
+document.getElementById("secure").textContent =
+  "Secure Context: " +
+  (window.isSecureContext === true ? "YES" :
+   window.isSecureContext === false ? "NO" : "UNKNOWN");
+
+function addResult(name, value) {
   var row = document.createElement("div");
-  row.className = "item";
+  row.className = "item " + (value ? "pass" : "fail");
+  row.textContent = name + ": " +
+    (value ? "SUPPORTED" : "UNAVAILABLE");
+  results.appendChild(row);
+}
 
-  var status = value ? "SUPPORTED" : "UNAVAILABLE";
-  row.className += value ? " pass" : " fail";
-  row.textContent = name + ": " + status;
-
-  document.getElementById("results").appendChild(row);
+function testStorage() {
+  try {
+    localStorage.setItem("ps4_v3_test", "OK");
+    var value = localStorage.getItem("ps4_v3_test");
+    localStorage.removeItem("ps4_v3_test");
+    return value === "OK";
+  } catch(e) {
+    return false;
+  }
 }
 
 document.getElementById("run").onclick = function() {
-  var output = document.getElementById("results");
-  output.innerHTML = "";
+  results.innerHTML = "";
 
-  check("Promise", typeof Promise !== "undefined");
-  check("TypedArray", typeof Uint8Array !== "undefined");
-  check("JSON", typeof JSON !== "undefined");
-  check("Fetch", typeof fetch !== "undefined");
-  check("WebAssembly", typeof WebAssembly !== "undefined");
-  check("WebGL", (function() {
+  addResult("Promise", typeof Promise !== "undefined");
+  addResult("TypedArray", typeof Uint8Array !== "undefined");
+  addResult("JSON", typeof JSON !== "undefined");
+  addResult("Fetch", typeof fetch !== "undefined");
+  addResult("WebAssembly", typeof WebAssembly !== "undefined");
+  addResult("WebGL", (function() {
     try {
       var c = document.createElement("canvas");
       return !!(c.getContext("webgl") ||
                 c.getContext("experimental-webgl"));
     } catch(e) { return false; }
   })());
-  check("WebCrypto", !!(window.crypto &&
-                         window.crypto.subtle));
-  check("IndexedDB", typeof indexedDB !== "undefined");
-  check("Web Workers", typeof Worker !== "undefined");
-  check("WebSocket", typeof WebSocket !== "undefined");
-  check("Local Storage", (function() {
-    try {
-      localStorage.setItem("test_v2", "OK");
-      localStorage.removeItem("test_v2");
-      return true;
-    } catch(e) { return false; }
-  })());
+  addResult("WebCrypto", !!(window.crypto &&
+                             window.crypto.subtle));
+  addResult("IndexedDB", typeof indexedDB !== "undefined");
+  addResult("Web Workers", typeof Worker !== "undefined");
+  addResult("WebSocket", typeof WebSocket !== "undefined");
+  addResult("Local Storage", testStorage());
+  addResult("HTTPS", location.protocol === "https:");
 };
+
+document.getElementById("reload").onclick = function() {
+  try {
+    localStorage.setItem("ps4_v3_persistence", "PASSED");
+    alert("Data tes disimpan. Muat ulang halaman untuk memeriksa apakah data tetap ada.");
+  } catch(e) {
+    alert("Local Storage tidak dapat menyimpan data.");
+  }
+};
+
+try {
+  var saved = localStorage.getItem("ps4_v3_persistence");
+  if (saved === "PASSED") {
+    var notice = document.createElement("p");
+    notice.className = "pass";
+    notice.textContent =
+      "PERSISTENCE PASSED: Data tetap tersimpan setelah reload.";
+    results.appendChild(notice);
+    localStorage.removeItem("ps4_v3_persistence");
+  }
+} catch(e) {}
 </script>
 </body>
 </html>
